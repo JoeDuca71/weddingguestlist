@@ -540,7 +540,8 @@ function render() {
   renderList(fams);
   renderBulkBar();
   const total = state.families.length;
-  $("#count").textContent = fams.length === total ? `${total} families` : `${fams.length} of ${total} families`;
+  const out = fams.filter(isDeclined).length;
+  $("#count").textContent = (fams.length === total ? `${total} families` : `${fams.length} of ${total} families`) + (out ? ` · ${out} declined` : "");
 }
 
 function pill(v, scope, key) {
@@ -556,6 +557,9 @@ function cellHtml(f, key) {
   return esc(v);
 }
 
+// A family where everyone said No moves to the Declined table under the main one.
+const isDeclined = (f) => f.people.length > 0 && f.people.every((p) => p.rsvp === "No");
+
 function renderList(fams) {
   const box = $("#list");
   if (!state.families.length) {
@@ -566,10 +570,26 @@ function renderList(fams) {
     box.innerHTML = `<div class="empty">No families match. <button class="linkish" id="clear-filters2">Clear filters and search</button></div>`;
     return;
   }
+  const active = fams.filter((f) => !isDeclined(f));
+  const declined = fams.filter(isDeclined);
+  const main = active.length ? guestTable(active, "main") : `<div class="empty">Every family shown here has declined.</div>`;
+  const people = declined.reduce((n, f) => n + f.people.length, 0);
+  const below = declined.length
+    ? `<section class="declined-section" aria-label="Declined">
+        <h2 class="declined-head">Declined <span class="tabcount">${declined.length} ${declined.length === 1 ? "family" : "families"} · ${people} ${people === 1 ? "person" : "people"}</span></h2>
+        ${guestTable(declined, "declined")}
+      </section>`
+    : "";
+  box.innerHTML = main + below;
+}
+
+function guestTable(fams, group) {
   const cols = state.columns;
+  // Declined families get their names crossed out.
+  const strike = (k) => group === "declined" && (k === "family_name" || k === "people");
   const allSel = fams.every((f) => state.selected.has(f.id));
   const head =
-    (state.bulk ? `<th class="c-sel"><input type="checkbox" class="check" id="sel-all" ${allSel ? "checked" : ""} aria-label="Select all shown"></th>` : "") +
+    (state.bulk ? `<th class="c-sel"><input type="checkbox" class="check" data-selall="${group}" ${allSel ? "checked" : ""} aria-label="Select all shown"></th>` : "") +
     cols
       .map((k) => {
         const on = state.sort.key === k;
@@ -581,11 +601,11 @@ function renderList(fams) {
       const sel = state.selected.has(f.id);
       return `<tr data-fam="${f.id}" class="${sel ? "selected" : ""}">
         ${state.bulk ? `<td class="c-sel"><input type="checkbox" class="check" data-sel="${f.id}" ${sel ? "checked" : ""} aria-label="Select"></td>` : ""}
-        ${cols.map((k) => `<td class="c-${k} ${COL[k].num ? "num" : ""}" data-label="${esc(COL[k].label)}">${cellHtml(f, k)}</td>`).join("")}
+        ${cols.map((k) => `<td class="c-${k} ${COL[k].num ? "num" : ""}" data-label="${esc(COL[k].label)}">${strike(k) ? `<span class="strike">${cellHtml(f, k)}</span>` : cellHtml(f, k)}</td>`).join("")}
       </tr>`;
     })
     .join("");
-  box.innerHTML = `<div class="tablewrap"><table class="guests ${state.bulk ? "bulk" : ""}"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  return `<div class="tablewrap ${group}"><table class="guests ${group} ${state.bulk ? "bulk" : ""}"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 function tally(people, key, weightKey) {
@@ -1309,8 +1329,9 @@ function wire() {
       const id = Number(el.dataset.sel);
       el.checked ? state.selected.add(id) : state.selected.delete(id);
       render();
-    } else if (el.id === "sel-all") {
-      visibleFamilies().forEach((f) => (el.checked ? state.selected.add(f.id) : state.selected.delete(f.id)));
+    } else if (el.dataset.selall) {
+      const want = el.dataset.selall === "declined";
+      visibleFamilies().filter((f) => isDeclined(f) === want).forEach((f) => (el.checked ? state.selected.add(f.id) : state.selected.delete(f.id)));
       render();
     } else if (el.id === "bulk-field") {
       state.bulkField = el.value;

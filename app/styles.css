@@ -560,3 +560,16 @@ table.guests.preview { pointer-events: none; }
 .fsec-head .sec-static + .sec-word { margin-left: 4px; }
 
 .font-pick select { font-size: 18px; padding: 8px 12px; min-width: 260px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); }
+
+/* Declined: families where everyone said No sit in their own table under the main one. */
+.declined-section { margin-top: 22px; }
+.declined-head { font-size: 15px; margin: 0 0 8px; display: flex; align-items: baseline; gap: 8px; color: var(--muted); }
+.declined-head .tabcount { font-size: 12px; font-weight: 500; }
+.tablewrap.declined { border-left-color: var(--silver); }
+table.guests.declined tbody tr:not(.selected) { background: var(--surface-2); }
+table.guests.declined tbody tr:hover { background: var(--accent-soft); }
+table.guests.declined td { color: var(--muted); }
+table.guests.declined .strike { text-decoration: line-through; text-decoration-color: var(--muted); }
+@media (max-width: 760px) {
+  table.guests.declined tbody tr { border-left-color: var(--silver); }
+}

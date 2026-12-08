@@ -110,7 +110,7 @@ function buildModel() {
   const fil = (scope, key, extra = {}) => {
     const f = Fields.get(scope, key);
     if (!f?.enabled || f.type === "multiselect") return null;
-    return { key, label: f.label, person: scope === "person", options: Fields.hasValues(f.type) ? f.values.map((x) => x.v) : undefined, blank: scope === "family" && f.nullable, ...extra };
+    return { key, label: f.label, person: scope === "person", options: Fields.hasValues(f.type) ? f.values.map((x) => x.v) : undefined, blank: scope === "family" && f.nullable, combo: !!f.combo, ...extra };
   };
   FILTERS = [
     fil("person", "rsvp"),
@@ -465,6 +465,13 @@ function colValue(f, key) {
 
 function filterOptions(def) {
   let vals = def.options;
+  // Fields like Role let people add new values right on the form, so the filter
+  // lists the set values first, then every other value people actually have.
+  if (vals && def.combo && def.person) {
+    const extra = [...new Set(state.people.map((p) => p[def.key]).filter((v) => v && !vals.includes(v)))].sort((a, b) => String(a).localeCompare(String(b)));
+    vals = [...vals, ...extra];
+    if (state.people.some((p) => !p[def.key])) return [...vals.map((v) => [v, v]), [BLANK, "(blank)"]];
+  }
   if (!vals) {
     const pool = def.person ? state.people.map((p) => p[def.key]) : state.families.map((f) => f[def.key]);
     vals = [...new Set(pool.filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b)));

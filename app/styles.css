@@ -261,6 +261,9 @@ table.guests .c-notes, table.guests .c-gift { max-width: 260px; overflow: hidden
 .pill.c-accent { background: var(--accent); color: var(--on-accent, #fff); }
 .pill.c-muted { background: var(--surface-2); color: var(--text); text-decoration: line-through; text-decoration-color: var(--silver); }
 .cbfield { display: inline-flex; align-items: center; gap: 6px; }
+.datefield { display: flex; align-items: center; gap: 6px; }
+.datefield input { flex: 1; min-width: 0; }
+.datefield .btn { flex: none; }
 .field select[multiple] { height: auto; }
 
 .empty { text-align: center; color: var(--muted); padding: 40px 16px; background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius); }

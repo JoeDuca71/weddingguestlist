@@ -24,8 +24,7 @@ create table if not exists public.gl_families (
   state text,
   zip text,
   gift text,
-  thank_you_call date,                    -- Thank you Call/Text: the day it was done
-  thank_you_mailed date,                  -- Thank you E/Mailed: the day it was done
+  -- Thank you Call/Text and Thank you E/Mailed dates live in "extra" (08_family_extra.sql).
   notes text,
   knot_ref text,                          -- matching key for future "Sync RSVPs from The Knot"
   created_at timestamptz not null default now(),

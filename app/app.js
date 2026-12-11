@@ -261,16 +261,22 @@ function makeSupabaseApi() {
       if (page.length < 1000) return rows;
     }
   }
-  // The original fields are real columns. Answers for anything added later (related events, extra fields, Apartment/Unit,
+  // The original fields are real columns (the thank-you dates are newer, so they live in "extra";
+  // thank_you_sent is the retired Yes/No column, listed so it is never copied into "extra"). Answers for anything added later (related events, extra fields, Apartment/Unit,
   // Country) live in one jsonb column ("extra") on each table, so adding a field never needs a database change.
   // The app sees them flat.
   const COLS = {
     gl_people: new Set(["id", "family_id", "sort_order", "first_name", "last_name", "role", "invited", "rsvp", "rd_invited", "rd_status", "afterparty", "afterparty_swag", "table_status", "table_number", "phone", "email", "notes", "created_at", "updated_at", "extra"]),
-    gl_families: new Set(["id", "family_name", "affiliation", "invite_status", "live_in_town", "hotel_status", "hotel_swag", "transportation", "address", "city", "state", "zip", "gift", "thank_you_call", "thank_you_mailed", "notes", "knot_ref", "created_at", "updated_at", "extra"]),
+    gl_families: new Set(["id", "family_name", "affiliation", "invite_status", "live_in_town", "hotel_status", "hotel_swag", "transportation", "address", "city", "state", "zip", "gift", "thank_you_sent", "notes", "knot_ref", "created_at", "updated_at", "extra"]),
   };
   const hasExtra = { gl_people: true, gl_families: true };
   let warnedExtra = false;
-  const fromDb = ({ extra, ...r }) => ({ ...(extra || {}), ...r });
+  // A real column wins, unless it's empty and "extra" has an answer (e.g. a column that was added and later moved to extra).
+  const fromDb = ({ extra, ...r }) => {
+    const out = { ...(extra || {}), ...r };
+    for (const [k, v] of Object.entries(extra || {})) if (r[k] == null && v != null) out[k] = v;
+    return out;
+  };
   const split = (t, r) => {
     const real = {}, ex = {};
     for (const [k, v] of Object.entries(r)) if (k !== "_family" && k !== "people") (COLS[t].has(k) ? real : ex)[k] = v;

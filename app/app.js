@@ -14,7 +14,7 @@ let ROLLUPS, ROLLUP_LABEL, COLUMNS, COL, VIEWS, DEFAULT_COLUMNS, FILTERS, BULK_F
 
 // How a configured field is drawn: text/textarea/number/select/combo/checkbox/multi.
 const uiType = (f) =>
-  ({ text: "text", longtext: "textarea", number: "number", dropdown: f.combo ? "combo" : "select", checkbox: "checkbox", multiselect: "multi" })[f.type];
+  ({ text: "text", longtext: "textarea", number: "number", dropdown: f.combo ? "combo" : "select", checkbox: "checkbox", multiselect: "multi", date: "date" })[f.type];
 function toUi(f) {
   return {
     key: f.key, label: f.label, type: uiType(f), input: f.input, hint: f.key === "family_name" ? f.hint : "", enabled: f.enabled, cfgType: f.type,
@@ -87,7 +87,7 @@ function buildModel() {
     pOn("phone") && { key: "phones", label: lab("person", "phone"), get: (f) => uniqJoin(f.people.map((p) => p.phone)) },
     pOn("email") && { key: "emails", label: lab("person", "email"), get: (f) => uniqJoin(f.people.map((p) => p.email)) },
     fOn("gift") && col("family", "gift"),
-    fOn("thank_you_sent") && col("family", "thank_you_sent"),
+    ...["thank_you_call", "thank_you_mailed"].map((k) => fOn(k) && col("family", k, { date: true })),
     fOn("notes") && col("family", "notes"),
     // Fields the user added to a section.
     ...Fields.list("family").filter((f) => f.custom && f.enabled).map((f) => col("family", f.key)),
@@ -100,7 +100,7 @@ function buildModel() {
     { name: "RSVPs", cols: ["family_name", "people", "party", "attending", "affiliation", "rsvp", "invite_status", "rd_invited", "rd_status", "notes"] },
     { name: "Seating", cols: ["family_name", "people", "attending", "affiliation", "rsvp", "table_status", "table_number", "notes"] },
     { name: "Hotel", cols: ["family_name", "attending", "invite_status", "live_in_town", "hotel_status", "hotel_swag", "transportation"] },
-    { name: "Gifts", cols: ["family_name", "attending", "affiliation", "rsvp", "gift", "thank_you_sent", "notes", "address", "address2", "city", "state", "zip", "country"] },
+    { name: "Gifts", cols: ["family_name", "attending", "affiliation", "rsvp", "gift", "thank_you_call", "thank_you_mailed", "notes", "address", "address2", "city", "state", "zip", "country"] },
   ];
   VIEWS = views.map((v) => ({ ...v, cols: v.cols.filter((k) => COL[k]) }));
   DEFAULT_COLUMNS = VIEWS[0].cols;
@@ -128,10 +128,10 @@ function buildModel() {
   const bulkOf = (scope, key, label) => {
     const f = scope === "people" ? PF[key] : FF[key];
     const sel = hasVals(f) && f.cfgType !== "multiselect";
-    return { key, label: label || f.label, type: sel ? "select" : "text", options: f.options, blank: f.blank, scope };
+    return { key, label: label || f.label, type: sel ? "select" : f.cfgType === "date" ? "date" : "text", options: f.options, blank: f.blank, scope };
   };
   BULK_FIELDS = [
-    ...["affiliation", "invite_status", "live_in_town", "hotel_status", "hotel_swag", "transportation", "thank_you_sent"].filter(fOn).map((k) => bulkOf("family", k)),
+    ...["affiliation", "invite_status", "live_in_town", "hotel_status", "hotel_swag", "transportation", "thank_you_call", "thank_you_mailed"].filter(fOn).map((k) => bulkOf("family", k)),
     ...ROLLUPS.map((k) => bulkOf("people", k, ROLLUP_LABEL[k] + " (everyone)")),
     ...["city", "state", "zip", "country", "gift", "notes"].filter(fOn).map((k) => ({ ...bulkOf("family", k), type: "text" })),
   ];
@@ -178,7 +178,15 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const esc = (v) =>
   String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const todayIso = () => new Date().toISOString().slice(0, 10);
+const todayIso = () => {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+};
+// "2026-12-11" -> "Dec 11, 2026" (read as a plain calendar day, so no time zone shift).
+const fmtDate = (iso) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ""));
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : String(iso ?? "");
+};
 const slug = (v) => String(v).toLowerCase().replace(/[^a-z0-9]+/g, "-");
 const personName = (p) => [p.first_name, p.last_name].filter(Boolean).join(" ") || "(no name)";
 const sortName = (s) => String(s || "").replace(/^the\s+/i, "").toLowerCase();
@@ -258,7 +266,7 @@ function makeSupabaseApi() {
   // The app sees them flat.
   const COLS = {
     gl_people: new Set(["id", "family_id", "sort_order", "first_name", "last_name", "role", "invited", "rsvp", "rd_invited", "rd_status", "afterparty", "afterparty_swag", "table_status", "table_number", "phone", "email", "notes", "created_at", "updated_at", "extra"]),
-    gl_families: new Set(["id", "family_name", "affiliation", "invite_status", "live_in_town", "hotel_status", "hotel_swag", "transportation", "address", "city", "state", "zip", "gift", "thank_you_sent", "notes", "knot_ref", "created_at", "updated_at", "extra"]),
+    gl_families: new Set(["id", "family_name", "affiliation", "invite_status", "live_in_town", "hotel_status", "hotel_swag", "transportation", "address", "city", "state", "zip", "gift", "thank_you_call", "thank_you_mailed", "notes", "knot_ref", "created_at", "updated_at", "extra"]),
   };
   const hasExtra = { gl_people: true, gl_families: true };
   let warnedExtra = false;
@@ -554,6 +562,7 @@ function cellHtml(f, key) {
   if (key === "family_name") return `<strong>${esc(v)}</strong>`;
   if (c.color) return pill(v, c.scope, key);
   if (v === "" || v == null) return `<span class="muted">—</span>`;
+  if (c.date) return `<span class="date" title="${esc(v)}">${esc(fmtDate(v))}</span>`;
   return esc(v);
 }
 
@@ -757,10 +766,14 @@ function inputHtml(f, value, attrs) {
     return `<select multiple size="${Math.min(6, Math.max(2, opts.length))}" ${attrs} data-multi="1">${opts.map((o) => `<option ${picked.includes(o) ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
   }
   if (f.type === "textarea") return `<textarea rows="2" ${attrs}>${esc(v)}</textarea>`;
+  // Date: blank until it's done. "Today" fills in today's date in one tap.
+  if (f.type === "date")
+    return `<span class="datefield"><input type="date" value="${esc(v)}" ${attrs}><button type="button" class="btn small" data-today>Today</button></span>`;
   if (f.type === "number") return `<input type="number" min="0" step="1" inputmode="numeric" value="${esc(v)}" ${attrs}>`;
   return `<input type="${f.input === "tel" ? "tel" : f.input === "email" ? "email" : "text"}" value="${esc(v)}" ${attrs}>`;
 }
 function readInput(el) {
+  if (el.type === "date") return el.value || null;
   if (el.type === "checkbox") return el.checked ? el.dataset.on : el.dataset.off;
   if (el.multiple) return [...el.selectedOptions].map((o) => o.value).join(", ");
   if (el.type === "number") return el.value === "" ? 0 : Math.max(0, Math.round(Number(el.value)));
@@ -948,7 +961,7 @@ function renderBulkBar() {
   bar.innerHTML = `
     <strong>${state.selected.size} selected</strong>
     <label>Set <select id="bulk-field">${BULK_FIELDS.map((x) => `<option value="${x.key}" ${x.key === f.key ? "selected" : ""}>${esc(x.label)}</option>`).join("")}</select></label>
-    <label>to ${f.type === "select" ? `<select id="bulk-value">${optionsHtml(f.options, keep && f.options.includes(keep) ? keep : f.options[0], { blank: f.blank })}</select>` : `<input id="bulk-value" value="${esc(keep && !OPT_VALUES.has(keep) ? keep : "")}">`}</label>
+    <label>to ${f.type === "select" ? `<select id="bulk-value">${optionsHtml(f.options, keep && f.options.includes(keep) ? keep : f.options[0], { blank: f.blank })}</select>` : f.type === "date" ? `<input type="date" id="bulk-value" value="${esc(/^\d{4}-\d{2}-\d{2}$/.test(keep || "") ? keep : todayIso())}">` : `<input id="bulk-value" value="${esc(keep && !OPT_VALUES.has(keep) ? keep : "")}">`}</label>
     <button class="btn primary" id="bulk-apply" ${state.selected.size ? "" : "disabled"}>Apply</button>
     <button class="linkish" id="bulk-clear">Clear selection</button>
     <button class="btn" id="bulk-done">Done</button>`;
@@ -957,7 +970,7 @@ function renderBulkBar() {
 async function applyBulk() {
   const f = BULK_FIELDS.find((x) => x.key === state.bulkField);
   const raw = $("#bulk-value").value;
-  const v = raw === "" ? (f.type === "select" ? null : "") : raw;
+  const v = raw === "" ? (f.type === "select" || f.type === "date" ? null : "") : raw;
   const ids = [...state.selected];
   const fams = familyViews().filter((x) => ids.includes(x.id));
   try {
@@ -1410,6 +1423,13 @@ function wire() {
     const t = e.target;
     if (t.closest("[data-close]")) return dlg.close();
     if (t.closest("#delete-family")) return deleteFamily();
+    const today = t.closest("[data-today]");
+    if (today) {
+      const input = today.parentElement.querySelector('input[type="date"]');
+      input.value = todayIso();
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      return;
+    }
     const plusOne = t.closest("#add-plusone");
     if (t.closest("#add-person") || plusOne) {
       const first = draft.people[0] || {};

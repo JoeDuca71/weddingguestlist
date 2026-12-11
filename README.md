@@ -27,6 +27,7 @@ dtracey809@gmail.com can sign in (same allowlist as the Wedding To-Do app).
 - `supabase/04_settings.sql` adds the `gl_settings` table (saved theme and colors).
 - `supabase/07_rehearsal_rsvp.sql` moves Rehearsal Dinner to the standard RSVP values (everyone n/a). Run once.
 - `supabase/08_family_extra.sql` adds an `extra` jsonb column to `gl_families` (Apartment/Unit, Country and any field you add to a Family section). Run once.
+- `supabase/09_thank_you_dates.sql` replaces the Yes/No thank-you checkbox with two dates (Thank you Call/Text, Thank you E/Mailed). Run once.
 - `supabase/05_open_values.sql` removes the fixed value lists from the database so Settings > Fields can add and rename values.
 - `app/fields.js` holds the built-in fields and their defaults; the Fields settings are stored as overrides on top of them.
 - `app/theme.js` is the theme engine (themes, background patterns, color math); `app/settings.js` is the Settings page.

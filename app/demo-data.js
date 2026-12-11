@@ -1,6 +1,6 @@
 // Made-up sample guests for demo mode (?demo). Never touches the real data.
 window.DEMO_DATA = [
-  { family_name: "Sue & Chris Tracey", affiliation: "Dylan Family", invite_status: "Done", live_in_town: "Yes", hotel_status: "n/a", hotel_swag: "n/a", transportation: "Self", city: "Carmel", state: "IN",
+  { family_name: "Sue & Chris Tracey", affiliation: "Dylan Family", invite_status: "Done", gift: "KitchenAid mixer", thank_you_call: "2026-12-02", live_in_town: "Yes", hotel_status: "n/a", hotel_swag: "n/a", transportation: "Self", city: "Carmel", state: "IN",
     people: [
       { first_name: "Sue", last_name: "Tracey", role: "Wedding Party", rsvp: "Yes", rd_invited: 1, rd_status: "Yes", afterparty: "Yes", table_status: "Seated", table_number: "1" },
       { first_name: "Chris", last_name: "Tracey", role: "Wedding Party", rsvp: "Yes", rd_invited: 1, rd_status: "Yes", afterparty: "No", table_status: "Seated", table_number: "1" },
@@ -13,7 +13,7 @@ window.DEMO_DATA = [
     ] },
   { family_name: "Marco & Lena Ruiz", affiliation: "Mutual", live_in_town: "No", hotel_status: "Maybe Host Hotel", city: "Nashville", state: "TN", invite_status: "Postcard Sent",
     people: [{ first_name: "Marco", last_name: "Ruiz", rsvp: "Maybe" }, { first_name: "Lena", last_name: "Ruiz", rsvp: "Maybe" }] },
-  { family_name: "Grandma Rose Duca", affiliation: "Joe Family", live_in_town: "No", hotel_status: "Yes Tracey BnB", transportation: "Tracey BnB Shuttle", city: "Pittsburgh", state: "PA", gift: "Quilt",
+  { family_name: "Grandma Rose Duca", affiliation: "Joe Family", live_in_town: "No", hotel_status: "Yes Tracey BnB", transportation: "Tracey BnB Shuttle", city: "Pittsburgh", state: "PA", gift: "Quilt", thank_you_call: "2026-11-30", thank_you_mailed: "2026-12-04",
     people: [{ first_name: "Rose", last_name: "Duca", role: "Reader", rsvp: "Yes", rd_invited: 1, rd_status: "Yes", table_status: "Seated", table_number: "2" }] },
   { family_name: "Priya Shah & Guest", affiliation: "Dylan Friends", live_in_town: "Yes", hotel_status: "n/a", hotel_swag: "n/a", transportation: "Self", city: "Indianapolis", state: "IN",
     people: [{ first_name: "Priya", last_name: "Shah", rsvp: "No" }, { first_name: "Guest of", last_name: "Priya Shah", rsvp: "No" }] },

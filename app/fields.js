@@ -18,7 +18,7 @@ window.Fields = (() => {
     ["muted", "Muted (struck through)"],
   ];
   const COLOR_KEYS = COLORS.map((c) => c[0]);
-  const TYPES = { text: "Text", longtext: "Long text", dropdown: "Drop Down", checkbox: "Checkbox", multiselect: "Multi-Select", number: "Number" };
+  const TYPES = { text: "Text", longtext: "Long text", dropdown: "Drop Down", checkbox: "Checkbox", multiselect: "Multi-Select", number: "Number", date: "Date" };
   const hasValues = (t) => t === "dropdown" || t === "checkbox" || t === "multiselect";
   const ANY = ["text", "longtext", "dropdown", "checkbox", "multiselect"];
   const L = (pairs) => pairs.map(([v, color = "none"]) => ({ v, color }));
@@ -70,7 +70,9 @@ window.Fields = (() => {
         F("zip", "Zip/Postal Code", "text", "f_address"),
         F("country", "Country", "text", "f_address"),
         F("gift", "Gift", "longtext", "f_gifts"),
-        F("thank_you_sent", "Thank-you sent?", "checkbox", "f_gifts", { values: YESNO(), default: "No" }),
+        // Thank-you dates: blank until it's done, then the day it was done.
+        F("thank_you_call", "Thank you Call/Text", "date", "f_gifts", { allowed: ["date"], nullable: true, default: null }),
+        F("thank_you_mailed", "Thank you E/Mailed", "date", "f_gifts", { allowed: ["date"], nullable: true, default: null }),
         F("notes", "Notes", "longtext", "f_gifts"),
       ],
     },
@@ -261,7 +263,13 @@ window.Fields = (() => {
     const D = baseScope(scope, EV, overrides[scope]?.custom), o = overrides[scope] || {};
     const sections = D.sections.map(([id, name, side, event]) => ({ id, name: o.sections?.[id] ?? name, side, event: !!event }));
     const known = (o.order || []).filter((k) => D.fields.some((f) => f.key === k));
-    const order = [...known, ...D.fields.map((f) => f.key).filter((k) => !known.includes(k))];
+    // A field that isn't in the saved order yet (e.g. a new built-in field) goes right after the field it follows by default.
+    const order = [...known];
+    D.fields.forEach((f, i) => {
+      if (order.includes(f.key)) return;
+      const prev = D.fields.slice(0, i).reverse().find((x) => order.includes(x.key));
+      order.splice(prev ? order.indexOf(prev.key) + 1 : 0, 0, f.key);
+    });
     const fields = order.map((k) => {
       const d = D.fields.find((f) => f.key === k), ov = o.fields?.[k] || {};
       const type = ov.type && d.allowed.includes(ov.type) ? ov.type : d.type;
@@ -280,6 +288,7 @@ window.Fields = (() => {
       if (hasValues(type) && type !== "multiselect") {
         if (def === null ? !nullable : !values.some((x) => x.v === def)) def = nullable ? null : (values.find((x) => x.v === d.default) || values[0] || { v: "" }).v;
       } else if (type === "multiselect") def = "";
+      else if (type === "date") def = null;
       else if (d.type !== "number" && def === null) def = "";
       const sec = d.event ? d.section : D.sections.some((s) => s[0] === ov.section && !s[3]) ? ov.section : d.section;
       const rollSection = d.rollup ? (d.event ? d.rollSection : o.fields?.[k]?.rollSection || d.rollSection) : null;

@@ -24,7 +24,8 @@ create table if not exists public.gl_families (
   state text,
   zip text,
   gift text,
-  thank_you_sent text not null default 'No' check (thank_you_sent in ('Yes', 'No')),
+  thank_you_call date,                    -- Thank you Call/Text: the day it was done
+  thank_you_mailed date,                  -- Thank you E/Mailed: the day it was done
   notes text,
   knot_ref text,                          -- matching key for future "Sync RSVPs from The Knot"
   created_at timestamptz not null default now(),
